@@ -1,5 +1,6 @@
-// Copies the Scalar bundle and the fonts from node_modules to assets/.
+// Copies the Scalar bundle and the fonts from node_modules to assets/ and updates THIRD-PARTY-LICENSES.md.
 import { copyFile, mkdir, readFile } from 'node:fs/promises';
+import { writeThirdPartyLicenses } from './third-party-licenses.mjs';
 
 const root = new URL('../', import.meta.url);
 const modules = new URL('node_modules/', root);
@@ -26,3 +27,7 @@ for (const [from, to] of Object.entries(files)) {
 
 const { version } = JSON.parse(await readFile(new URL('@scalar/api-reference/package.json', modules), 'utf8'));
 console.log(`Copied ${Object.keys(files).length} files to assets/ (Scalar ${version}).`);
+
+const missing = await writeThirdPartyLicenses(Object.values(files));
+console.log('Updated THIRD-PARTY-LICENSES.md.');
+if (missing.length) console.warn(`Warning: no license text found for ${missing.join(', ')}`);

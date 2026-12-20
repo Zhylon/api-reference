@@ -21,15 +21,15 @@ Anderer Port: `PORT=3000 npm run dev`. Vom Handy im selben Netz: `HOST=0.0.0.0 n
 
 ## Aufbau
 
-| Datei | Zweck |
-|---|---|
-| `products.json` | Liste aller Produkte, daraus entstehen Übersicht und Produktwechsel |
-| `index.html` | Produktübersicht |
-| `<produkt>/<version>/index.html` | Produktseite, in jedem Ordner identisch |
-| `<produkt>/<version>/openapi.json` | Daten aus dem Produkt |
-| `assets/app.js` | Kopfzeile, Theme und die einzige Scalar-Konfiguration |
-| `assets/app.css` | Design-Tokens aus DESIGN.md (DECISION-013), auf Scalar übertragen |
-| `assets/scalar.js`, `assets/fonts/` | Kopien aus npm-Paketen, nicht von Hand ändern |
+| Datei                               | Zweck                                                               |
+|-------------------------------------|---------------------------------------------------------------------|
+| `products.json`                     | Liste aller Produkte, daraus entstehen Übersicht und Produktwechsel |
+| `index.html`                        | Produktübersicht                                                    |
+| `<produkt>/<version>/index.html`    | Produktseite, in jedem Ordner identisch                             |
+| `<produkt>/<version>/openapi.json`  | Daten aus dem Produkt                                               |
+| `assets/app.js`                     | Kopfzeile, Theme und die einzige Scalar-Konfiguration               |
+| `assets/app.css`                    | Design-Tokens aus DESIGN.md (DECISION-013), auf Scalar übertragen   |
+| `assets/scalar.js`, `assets/fonts/` | Kopien aus npm-Paketen, nicht von Hand ändern                       |
 
 ## openapi.json austauschen
 
@@ -68,7 +68,7 @@ Der Pfad muss genau zwei Ebenen haben (`produkt/version`), weil die Produktseite
 
 ```bash
 npm install --save-dev --save-exact @scalar/api-reference@<version>
-npm run assets   # kopiert Bundle, Schriften und Lizenzen nach assets/
+npm run assets   # kopiert Bundle, Schriften und Lizenzen nach assets/, erzeugt THIRD-PARTY-LICENSES.md
 ```
 
 Danach im Browser prüfen:
@@ -85,3 +85,11 @@ Schlägt etwas davon fehl, zuerst `SCALAR_CONFIG` in `assets/app.js` mit dem Cha
 - „Test Request“ schickt Anfragen direkt aus dem Browser an die API, ohne den Proxy von Scalar.
   Die API muss dafür CORS für diese Seite erlauben.
 - In der Suche wählt Enter erst nach „Pfeil runter“ einen Treffer aus. Das ist das Verhalten von Scalar.
+
+## License
+
+Der Code steht unter der [MIT-Lizenz](LICENSE.md). Für die mitgelieferten Fremddateien (Scalar, Schriften)
+gelten deren eigene Lizenzen, siehe [THIRD-PARTY-LICENSES.md](THIRD-PARTY-LICENSES.md). Die Datei wird von
+`npm run assets` erzeugt, nicht von Hand ändern.
+
+The Zhylon name, product names and logos are not covered by the MIT license.
