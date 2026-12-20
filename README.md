@@ -1,52 +1,55 @@
 # Zhylon API References
 
-Statische Seite mit den API-Referenzen aller Zhylon-Produkte, dargestellt mit
-[Scalar](https://github.com/scalar/scalar). Kein Build: Das Repo selbst ist die fertige Seite.
+Static site with the API references of all Zhylon products, rendered with
+[Scalar](https://github.com/scalar/scalar). There is no build step: the repository itself is the finished site.
 
-Die `openapi.json`-Dateien entstehen in den Produkten und werden vorerst von Hand hierher kopiert.
+The `openapi.json` files are created in the products and, for now, copied here by hand.
 
-> `cloud/v2/openapi.json` ist noch eine **Beispieldatei**, nicht die echte API von Zhylon Cloud.
+> `cloud/v2/openapi.json` is still an **example file**, not the real Zhylon Cloud API.
 
-## Lokal starten
+## Run locally
 
-Benötigt Node.js 22 oder neuer.
+Requires Node.js 22 or newer.
 
 ```bash
 npm install
 npm run dev      # http://localhost:8080
-npm run check    # prüft products.json und alle openapi.json
+npm run check    # checks products.json and every openapi.json
 ```
 
-Anderer Port: `PORT=3000 npm run dev`. Vom Handy im selben Netz: `HOST=0.0.0.0 npm run dev`.
+Use another port: `PORT=3000 npm run dev`. Open it from a phone on the same network: `HOST=0.0.0.0 npm run dev`.
 
-## Aufbau
+## Structure
 
-| Datei                               | Zweck                                                               |
-|-------------------------------------|---------------------------------------------------------------------|
-| `products.json`                     | Liste aller Produkte, daraus entstehen Übersicht und Produktwechsel |
-| `index.html`                        | Produktübersicht                                                    |
-| `<produkt>/<version>/index.html`    | Produktseite, in jedem Ordner identisch                             |
-| `<produkt>/<version>/openapi.json`  | Daten aus dem Produkt                                               |
-| `assets/app.js`                     | Kopfzeile, Theme und die einzige Scalar-Konfiguration               |
-| `assets/app.css`                    | Design-Tokens aus DESIGN.md (DECISION-013), auf Scalar übertragen   |
-| `assets/scalar.js`, `assets/fonts/` | Kopien aus npm-Paketen, nicht von Hand ändern                       |
+| File                                | Purpose                                                                                |
+|-------------------------------------|----------------------------------------------------------------------------------------|
+| `products.json`                     | List of all products, used to build the overview and the product switch                |
+| `index.html`                        | Product overview                                                                       |
+| `<product>/<version>/index.html`    | Product page, identical in every folder                                                |
+| `<product>/<version>/openapi.json`  | API description from the product                                                       |
+| `assets/app.js`                     | Header, theme and the only Scalar configuration                                        |
+| `assets/app.css`                    | Design tokens from the Zhylon design system (DESIGN.md, DECISION-013)                  |
+| `assets/scalar.js`, `assets/fonts/` | Copies from npm packages, do not edit by hand                                          |
+| `scripts/`                          | Local server, checks and the asset update                                              |
 
-## openapi.json austauschen
+DESIGN.md is not part of this repository.
 
-1. Datei aus dem Produkt über die vorhandene kopieren, z. B. nach `cloud/v2/openapi.json`.
-2. `npm run check` ausführen.
+## Replace an openapi.json
 
-Die Prüfung warnt, solange eine Datei noch als Beispiel markiert ist (`info.x-zhylon-example`).
+1. Copy the file from the product over the existing one, e.g. to `cloud/v2/openapi.json`.
+2. Run `npm run check`.
 
-## Neues Produkt oder neue Version
+The check prints a warning as long as a file is marked as an example (`info.x-zhylon-example`).
 
-1. Ordner anlegen und die Produktseite unverändert kopieren:
+## Add a product or version
+
+1. Create the folder and copy the product page unchanged:
    ```bash
    mkdir -p captcha/v3
    cp cloud/v2/index.html captcha/v3/
    ```
-2. `openapi.json` in den Ordner legen.
-3. Eintrag in `products.json` ergänzen. Jede Version ist ein eigener Eintrag:
+2. Put the `openapi.json` into the folder.
+3. Add an entry to `products.json`. Every version is a separate entry:
    ```json
    {
      "name": "Zhylon Captcha",
@@ -56,40 +59,40 @@ Die Prüfung warnt, solange eine Datei noch als Beispiel markiert ist (`info.x-z
      "guides": "https://example.com/guides"
    }
    ```
-4. `npm run check` ausführen.
+4. Run `npm run check`.
 
-`guides` ist optional. `accent` ist der Name einer Akzentfarbe aus `assets/app.css`: `umbrella`
-(Dachmarke, auch Cloud), `sitealarm`, `captcha` oder `realtime`. Eine neue Farbe zuerst in DESIGN.md
-aufnehmen, dann in `assets/app.css` als `[data-product="…"]` ergänzen.
+`guides` is optional and must be an `https://` URL. `accent` is the name of an accent color from
+`assets/app.css`: `umbrella` (main brand, also used for Cloud), `sitealarm`, `captcha` or `realtime`. Add a new
+color to DESIGN.md first, then to `assets/app.css` as `[data-product="…"]`.
 
-Der Pfad muss genau zwei Ebenen haben (`produkt/version`), weil die Produktseiten `../../assets/` laden.
+The path must have exactly two levels (`product/version`), because the product pages load `../../assets/`.
 
-## Scalar aktualisieren
+## Update Scalar
 
 ```bash
 npm install --save-dev --save-exact @scalar/api-reference@<version>
-npm run assets   # kopiert Bundle, Schriften und Lizenzen nach assets/, erzeugt THIRD-PARTY-LICENSES.md
+npm run assets   # copies bundle, fonts and licenses to assets/, generates THIRD-PARTY-LICENSES.md
 ```
 
-Danach im Browser prüfen:
+Then check in the browser:
 
-- Übersicht, Produktwechsel, Suche, Direktlink auf einen Endpunkt
-- Hell und dunkel, auch das Umschalten auf einer Produktseite, sowie die mobile Ansicht
-- Netzwerk-Tab: beim Laden keine Anfragen an fremde Server
-- Ask AI, MCP und Entwicklerleiste sind weiterhin aus
+- Overview, product switch, search and a direct link to an endpoint
+- Light and dark theme, including switching on a product page, and the mobile view
+- Network tab: no requests to third-party servers while the page loads
+- Ask AI, MCP and the developer toolbar are still turned off
 
-Schlägt etwas davon fehl, zuerst `SCALAR_CONFIG` in `assets/app.js` mit dem Changelog von Scalar vergleichen.
+If something fails, first compare `SCALAR_CONFIG` in `assets/app.js` with the Scalar changelog.
 
-## Gut zu wissen
+## Good to know
 
-- „Test Request“ schickt Anfragen direkt aus dem Browser an die API, ohne den Proxy von Scalar.
-  Die API muss dafür CORS für diese Seite erlauben.
-- In der Suche wählt Enter erst nach „Pfeil runter“ einen Treffer aus. Das ist das Verhalten von Scalar.
+- "Test Request" sends requests directly from the browser to the API, without Scalar's proxy.
+  The API must therefore allow this site via CORS.
+- In the search, Enter only selects a result after pressing the down arrow key. This is Scalar's own behavior.
 
 ## License
 
-Der Code steht unter der [MIT-Lizenz](LICENSE.md). Für die mitgelieferten Fremddateien (Scalar, Schriften)
-gelten deren eigene Lizenzen, siehe [THIRD-PARTY-LICENSES.md](THIRD-PARTY-LICENSES.md). Die Datei wird von
-`npm run assets` erzeugt, nicht von Hand ändern.
+The code is licensed under the [MIT license](LICENSE.md). The included third-party files (Scalar, fonts, icons)
+have their own licenses, see [THIRD-PARTY-LICENSES.md](THIRD-PARTY-LICENSES.md). That file is generated by
+`npm run assets`, do not edit it by hand.
 
 The Zhylon name, product names and logos are not covered by the MIT license.
