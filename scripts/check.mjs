@@ -5,7 +5,7 @@ import { dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { Validator } from '@seriousme/openapi-schema-validator';
 
-const root = new URL('../', import.meta.url);
+const root = new URL('../public/', import.meta.url);
 const read = (path) => readFile(new URL(path, root), 'utf8');
 const errors = [];
 const warnings = [];
@@ -91,9 +91,9 @@ for (const file of ['assets/scalar.js', 'assets/app.js', 'assets/app.css']) {
     if (!existsSync(new URL(file, root))) errors.push(`${file} is missing`);
 }
 
-// Every openapi.json in the repo, also those missing in products.json
+// Every openapi.json in public/, also those missing in products.json
 let count = 0;
-for await (const entry of glob('**/openapi.json', { cwd: fileURLToPath(root), exclude: (name) => name === 'node_modules' })) {
+for await (const entry of glob('**/openapi.json', { cwd: fileURLToPath(root) })) {
     const path = entry.replaceAll('\\', '/');
     count++;
     if (!paths.has(dirname(path))) errors.push(`${path}: folder has no entry in products.json`);
