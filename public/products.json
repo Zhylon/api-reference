@@ -4,5 +4,11 @@
     "path": "cloud/v2",
     "version": "v2",
     "accent": "umbrella"
+  },
+  {
+    "name": "Zhylon Sitealarm",
+    "path": "sitealarm/v2",
+    "version": "v2",
+    "accent": "sitealarm"
   }
 ]

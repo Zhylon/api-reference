@@ -1,0 +1,4619 @@
+{
+  "openapi": "3.1.2",
+  "info": {
+    "title": "Sitealarm API",
+    "version": "2"
+  },
+  "servers": [
+    {
+      "url": "https://sitealarm.app/api/v2",
+      "description": "Production"
+    }
+  ],
+  "tags": [
+    {
+      "name": "Monitors"
+    },
+    {
+      "name": "Sitemap check"
+    },
+    {
+      "name": "Check locations"
+    },
+    {
+      "name": "Notification channels"
+    },
+    {
+      "name": "Heartbeats"
+    },
+    {
+      "name": "Application health"
+    },
+    {
+      "name": "Domain verification"
+    },
+    {
+      "name": "Account"
+    }
+  ],
+  "security": [
+    {
+      "bearerAuth": []
+    }
+  ],
+  "paths": {
+    "/user": {
+      "get": {
+        "operationId": "user.show",
+        "summary": "Get the current user",
+        "tags": [
+          "Account"
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/User"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          }
+        }
+      }
+    },
+    "/user/plan-limits": {
+      "get": {
+        "operationId": "user.plan-limits",
+        "summary": "Get the limits of your plan",
+        "tags": [
+          "Account"
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "monitor_limit": {
+                          "type": "integer"
+                        },
+                        "check_interval_seconds": {
+                          "type": "integer"
+                        },
+                        "checks_used": {
+                          "type": "integer"
+                        },
+                        "full_resolution_days": {
+                          "type": "integer"
+                        },
+                        "max_retention_days": {
+                          "type": "integer"
+                        },
+                        "max_check_items_per_monitor": {
+                          "type": "integer"
+                        },
+                        "max_meta_values_per_check": {
+                          "type": "integer"
+                        },
+                        "features": {
+                          "anyOf": [
+                            {
+                              "type": "object",
+                              "additionalProperties": {
+                                "anyOf": [
+                                  {
+                                    "type": "boolean"
+                                  },
+                                  {
+                                    "type": "string"
+                                  },
+                                  {
+                                    "type": "array",
+                                    "items": {
+                                      "type": "string"
+                                    }
+                                  }
+                                ]
+                              }
+                            },
+                            {
+                              "type": "array",
+                              "maxItems": 0
+                            }
+                          ]
+                        }
+                      },
+                      "required": [
+                        "monitor_limit",
+                        "check_interval_seconds",
+                        "checks_used",
+                        "full_resolution_days",
+                        "max_retention_days",
+                        "max_check_items_per_monitor",
+                        "max_meta_values_per_check",
+                        "features"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          }
+        }
+      }
+    },
+    "/health-check/{token}/push": {
+      "post": {
+        "operationId": "application-health.push",
+        "description": "At most 30 requests per minute; more answer 429.\n\nFor health checks in push mode, without API token. Answers 404 for an unknown token or a health check in poll mode, 403 when the health check is disabled or the plan has no push support. Results with a `finishedAt` that is not newer than the last push are not processed (`processed: false`).",
+        "summary": "Push health check results",
+        "tags": [
+          "Application health"
+        ],
+        "parameters": [
+          {
+            "name": "token",
+            "in": "path",
+            "required": true,
+            "description": "Token of the health check, the last part of its `push_url`.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "finishedAt": {
+                    "type": "integer",
+                    "description": "When the checks finished, as Unix timestamp in seconds."
+                  },
+                  "checkResults": {
+                    "type": "array",
+                    "description": "One entry per check of your application.",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "name": {
+                          "type": "string",
+                          "description": "Stable name of the check, it identifies the item."
+                        },
+                        "status": {
+                          "type": "string",
+                          "enum": [
+                            "ok",
+                            "warning",
+                            "crashed",
+                            "skipped",
+                            "failed"
+                          ]
+                        },
+                        "label": {
+                          "type": [
+                            "string",
+                            "null"
+                          ],
+                          "description": "Name shown in the dashboard."
+                        },
+                        "meta": {
+                          "description": "Any values of the check, stored with the result.",
+                          "type": [
+                            "object",
+                            "array",
+                            "null"
+                          ]
+                        },
+                        "shortSummary": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "notificationMessage": {
+                          "type": [
+                            "string",
+                            "null"
+                          ],
+                          "description": "Text for the notification when the check fails."
+                        }
+                      },
+                      "required": [
+                        "name",
+                        "status"
+                      ]
+                    },
+                    "minItems": 1
+                  }
+                },
+                "required": [
+                  "finishedAt",
+                  "checkResults"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "status": {
+                          "type": "string",
+                          "const": "ok"
+                        },
+                        "processed": {
+                          "type": "boolean"
+                        }
+                      },
+                      "required": [
+                        "status",
+                        "processed"
+                      ]
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "status": {
+                          "type": "string",
+                          "const": "duplicate"
+                        },
+                        "processed": {
+                          "type": "boolean"
+                        }
+                      },
+                      "required": [
+                        "status",
+                        "processed"
+                      ]
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "403": {
+            "$ref": "#/components/responses/Error403"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error404"
+          },
+          "422": {
+            "$ref": "#/components/responses/ValidationError422"
+          },
+          "429": {
+            "$ref": "#/components/responses/ThrottleError429"
+          }
+        },
+        "security": [
+          {}
+        ]
+      }
+    },
+    "/application-health": {
+      "get": {
+        "operationId": "application-health.index",
+        "description": "Token ability: `read`.\n\nOne entry per monitor, newest monitor first.",
+        "summary": "List the application health of all monitors",
+        "tags": [
+          "Application health"
+        ],
+        "parameters": [
+          {
+            "name": "cursor",
+            "in": "query",
+            "description": "Cursor of another page, from the `cursor` parameter of `links.next` or `links.prev`.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK. Up to 15 entries per page.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/ApplicationHealth"
+                      }
+                    },
+                    "links": {
+                      "$ref": "#/components/schemas/CursorLinks"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/CursorMeta"
+                    }
+                  },
+                  "required": [
+                    "data",
+                    "links",
+                    "meta"
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error403"
+          }
+        }
+      }
+    },
+    "/application-health/{monitorId}": {
+      "get": {
+        "operationId": "application-health.show",
+        "description": "Token ability: `read`.",
+        "summary": "Get the application health of a monitor",
+        "tags": [
+          "Application health"
+        ],
+        "parameters": [
+          {
+            "name": "monitorId",
+            "in": "path",
+            "required": true,
+            "description": "Hash ID of the monitor.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApplicationHealth"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error403"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error404"
+          }
+        }
+      },
+      "patch": {
+        "operationId": "application-health.update",
+        "description": "Token ability: `update`.\n\nNeeds a plan with application health monitoring (403 otherwise). Creates the health check on first use when `endpoint` is sent or `mode` is `push`. Push mode needs a plan with push support (422).",
+        "summary": "Update the application health check",
+        "tags": [
+          "Application health"
+        ],
+        "parameters": [
+          {
+            "name": "monitorId",
+            "in": "path",
+            "required": true,
+            "description": "Hash ID of the monitor.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "endpoint": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "description": "URL Sitealarm calls in `poll` mode. Empty removes it."
+                  },
+                  "enabled": {
+                    "type": [
+                      "boolean",
+                      "null"
+                    ]
+                  },
+                  "notify_repeat_minutes": {
+                    "type": [
+                      "integer",
+                      "null"
+                    ],
+                    "description": "Repeat the notification for a failing item every this many minutes. Empty uses the default.",
+                    "minimum": 15
+                  },
+                  "mode": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "description": "`poll`: Sitealarm calls `endpoint`. `push`: your application sends its results to `push_url`.",
+                    "enum": [
+                      "poll",
+                      "push",
+                      null
+                    ]
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApplicationHealth"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error403"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error404"
+          },
+          "422": {
+            "$ref": "#/components/responses/ValidationError422"
+          }
+        }
+      }
+    },
+    "/application-health/{monitorId}/{itemId}/history": {
+      "get": {
+        "operationId": "application-health.items.history",
+        "description": "Token ability: `read`.\n\nNewest first.",
+        "summary": "List the history of a health check item",
+        "tags": [
+          "Application health"
+        ],
+        "parameters": [
+          {
+            "name": "monitorId",
+            "in": "path",
+            "required": true,
+            "description": "Hash ID of the monitor.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "itemId",
+            "in": "path",
+            "required": true,
+            "description": "Hash ID of the health check item, from `items` of the application health.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "description": "Cursor of another page, from the `cursor` parameter of `links.next` or `links.prev`.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK. Up to 50 entries per page.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/HealthCheckItemHistory"
+                      }
+                    },
+                    "links": {
+                      "$ref": "#/components/schemas/CursorLinksWithCursors"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/CursorMetaWithCursors"
+                    }
+                  },
+                  "required": [
+                    "data",
+                    "links",
+                    "meta"
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error403"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error404"
+          }
+        }
+      }
+    },
+    "/application-health/{monitorId}/{itemId}/snooze": {
+      "post": {
+        "operationId": "application-health.items.snooze",
+        "description": "Token ability: `update`.\n\nA snoozed item sends no notifications.",
+        "summary": "Snooze a health check item",
+        "tags": [
+          "Application health"
+        ],
+        "parameters": [
+          {
+            "name": "monitorId",
+            "in": "path",
+            "required": true,
+            "description": "Hash ID of the monitor.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "itemId",
+            "in": "path",
+            "required": true,
+            "description": "Hash ID of the health check item, from `items` of the application health.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApplicationHealth"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error403"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error404"
+          }
+        }
+      }
+    },
+    "/application-health/{monitorId}/{itemId}/unsnooze": {
+      "post": {
+        "operationId": "application-health.items.unsnooze",
+        "description": "Token ability: `update`.",
+        "summary": "Wake a snoozed health check item",
+        "tags": [
+          "Application health"
+        ],
+        "parameters": [
+          {
+            "name": "monitorId",
+            "in": "path",
+            "required": true,
+            "description": "Hash ID of the monitor.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "itemId",
+            "in": "path",
+            "required": true,
+            "description": "Hash ID of the health check item, from `items` of the application health.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApplicationHealth"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error403"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error404"
+          }
+        }
+      }
+    },
+    "/monitors/{monitorId}/locations": {
+      "get": {
+        "operationId": "monitors.locations.index",
+        "summary": "List the check locations of a monitor",
+        "tags": [
+          "Check locations"
+        ],
+        "parameters": [
+          {
+            "name": "monitorId",
+            "in": "path",
+            "required": true,
+            "description": "Hash ID of the monitor.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string"
+                          },
+                          "name": {
+                            "type": "string"
+                          },
+                          "slug": {
+                            "type": "string"
+                          },
+                          "kind": {
+                            "type": "string",
+                            "enum": [
+                              "official",
+                              "community"
+                            ]
+                          },
+                          "locked": {
+                            "type": "boolean"
+                          },
+                          "enabled": {
+                            "type": "boolean"
+                          },
+                          "last_status": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "last_checked_at": {
+                            "type": [
+                              "string",
+                              "null"
+                            ],
+                            "format": "date-time"
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "name",
+                          "slug",
+                          "kind",
+                          "locked",
+                          "enabled",
+                          "last_status",
+                          "last_checked_at"
+                        ]
+                      }
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error404"
+          }
+        }
+      },
+      "patch": {
+        "operationId": "monitors.locations.update",
+        "description": "`location_ids` is the full list of locations that stay on, by their `id`. Official locations cannot be turned off (422); IDs of locations the monitor does not have are ignored.",
+        "summary": "Choose the check locations of a monitor",
+        "tags": [
+          "Check locations"
+        ],
+        "parameters": [
+          {
+            "name": "monitorId",
+            "in": "path",
+            "required": true,
+            "description": "Hash ID of the monitor.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "location_ids": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  }
+                },
+                "required": [
+                  "location_ids"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string"
+                          },
+                          "name": {
+                            "type": "string"
+                          },
+                          "slug": {
+                            "type": "string"
+                          },
+                          "kind": {
+                            "type": "string",
+                            "enum": [
+                              "official",
+                              "community"
+                            ]
+                          },
+                          "locked": {
+                            "type": "boolean"
+                          },
+                          "enabled": {
+                            "type": "boolean"
+                          },
+                          "last_status": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "last_checked_at": {
+                            "type": [
+                              "string",
+                              "null"
+                            ],
+                            "format": "date-time"
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "name",
+                          "slug",
+                          "kind",
+                          "locked",
+                          "enabled",
+                          "last_status",
+                          "last_checked_at"
+                        ]
+                      }
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error404"
+          },
+          "422": {
+            "$ref": "#/components/responses/Error422"
+          }
+        }
+      }
+    },
+    "/domain-verification": {
+      "get": {
+        "operationId": "domain-verification.index",
+        "description": "Token ability: `read`.\n\nVerified domains first, then by name.",
+        "summary": "List domains",
+        "tags": [
+          "Domain verification"
+        ],
+        "parameters": [
+          {
+            "name": "cursor",
+            "in": "query",
+            "description": "Cursor of another page, from the `cursor` parameter of `links.next` or `links.prev`.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK. Up to 25 entries per page.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/Domain"
+                      }
+                    },
+                    "links": {
+                      "$ref": "#/components/schemas/CursorLinks"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/CursorMeta"
+                    }
+                  },
+                  "required": [
+                    "data",
+                    "links",
+                    "meta"
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error403"
+          }
+        }
+      }
+    },
+    "/domain-verification/import": {
+      "post": {
+        "operationId": "domain-verification.import",
+        "description": "Token ability: `create`.\n\nAdds the main domain of every monitor that is not in the list yet. `imported` is the number of new domains.",
+        "summary": "Import the domains of your monitors",
+        "tags": [
+          "Domain verification"
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "imported": {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/Domain"
+                      }
+                    }
+                  },
+                  "required": [
+                    "imported",
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error403"
+          }
+        }
+      }
+    },
+    "/domain-verification/all": {
+      "delete": {
+        "operationId": "domain-verification.destroy-all",
+        "description": "Token ability: `delete`.\n\n`deleted` is the number of deleted domains.",
+        "summary": "Delete all domains",
+        "tags": [
+          "Domain verification"
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "deleted": {
+                      "type": "integer"
+                    }
+                  },
+                  "required": [
+                    "deleted"
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error403"
+          }
+        }
+      }
+    },
+    "/domain-verification/{domainId}/recheck": {
+      "post": {
+        "operationId": "domain-verification.recheck",
+        "description": "Token ability: `create`.\n\nQueues a check of the DNS TXT record. One check per domain every 5 minutes; earlier tries answer 429 with `retry_after`.",
+        "summary": "Check the verification of a domain again",
+        "tags": [
+          "Domain verification"
+        ],
+        "parameters": [
+          {
+            "name": "domainId",
+            "in": "path",
+            "required": true,
+            "description": "Hash ID of the domain.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "queued": {
+                      "type": "boolean"
+                    },
+                    "next_available_at": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "queued",
+                    "next_available_at"
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error403"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error404"
+          },
+          "429": {
+            "$ref": "#/components/responses/Error429"
+          }
+        }
+      }
+    },
+    "/domain-verification/{domainId}": {
+      "delete": {
+        "operationId": "domain-verification.destroy",
+        "description": "Token ability: `delete`.",
+        "summary": "Delete a domain",
+        "tags": [
+          "Domain verification"
+        ],
+        "parameters": [
+          {
+            "name": "domainId",
+            "in": "path",
+            "required": true,
+            "description": "Hash ID of the domain.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error403"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error404"
+          }
+        }
+      }
+    },
+    "/heartbeat/{token}": {
+      "get": {
+        "operationId": "heartbeats.ping.get",
+        "description": "Call this address at the end of every successful run of your job, without API token. A heartbeat that is not called within `period` plus `grace` seconds counts as down. Always answers 200 with an empty body, also for an unknown token.",
+        "summary": "Report a successful run",
+        "tags": [
+          "Heartbeats"
+        ],
+        "parameters": [
+          {
+            "name": "token",
+            "in": "path",
+            "required": true,
+            "description": "Token of the heartbeat, the last part of its `ping_url`.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "message",
+            "in": "query",
+            "description": "Text stored with the run and shown in the notification.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        },
+        "security": [
+          {}
+        ]
+      },
+      "post": {
+        "operationId": "heartbeats.ping.post",
+        "description": "Like the GET variant.",
+        "summary": "Report a successful run",
+        "tags": [
+          "Heartbeats"
+        ],
+        "parameters": [
+          {
+            "name": "token",
+            "in": "path",
+            "required": true,
+            "description": "Token of the heartbeat, the last part of its `ping_url`.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "message",
+            "in": "query",
+            "description": "Text stored with the run and shown in the notification. May also be sent in the body.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        },
+        "security": [
+          {}
+        ]
+      }
+    },
+    "/heartbeat/{token}/failed": {
+      "get": {
+        "operationId": "heartbeats.ping-failed.get",
+        "description": "Call this address when a run of your job failed, without API token. The heartbeat counts as down at once. Always answers 200 with an empty body, also for an unknown token.",
+        "summary": "Report a failed run",
+        "tags": [
+          "Heartbeats"
+        ],
+        "parameters": [
+          {
+            "name": "token",
+            "in": "path",
+            "required": true,
+            "description": "Token of the heartbeat, the last part of its `ping_url`.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "message",
+            "in": "query",
+            "description": "Text stored with the run and shown in the notification.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        },
+        "security": [
+          {}
+        ]
+      },
+      "post": {
+        "operationId": "heartbeats.ping-failed.post",
+        "description": "Like the GET variant.",
+        "summary": "Report a failed run",
+        "tags": [
+          "Heartbeats"
+        ],
+        "parameters": [
+          {
+            "name": "token",
+            "in": "path",
+            "required": true,
+            "description": "Token of the heartbeat, the last part of its `ping_url`.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "message",
+            "in": "query",
+            "description": "Text stored with the run and shown in the notification. May also be sent in the body.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        },
+        "security": [
+          {}
+        ]
+      }
+    },
+    "/heartbeats": {
+      "get": {
+        "operationId": "heartbeats.index",
+        "description": "Token ability: `read`.\n\nSorted by name.",
+        "summary": "List heartbeats",
+        "tags": [
+          "Heartbeats"
+        ],
+        "parameters": [
+          {
+            "name": "cursor",
+            "in": "query",
+            "description": "Cursor of another page, from the `cursor` parameter of `links.next` or `links.prev`.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK. Up to 15 entries per page.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/Heartbeat"
+                      }
+                    },
+                    "links": {
+                      "$ref": "#/components/schemas/CursorLinks"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/CursorMeta"
+                    }
+                  },
+                  "required": [
+                    "data",
+                    "links",
+                    "meta"
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error403"
+          }
+        }
+      },
+      "post": {
+        "operationId": "heartbeats.store",
+        "description": "Token ability: `create`.\n\nAnswers 422 when the monitor limit of the plan is reached. Monitors and heartbeats count together; the limit is in `GET /user/plan-limits`.",
+        "summary": "Create a heartbeat",
+        "tags": [
+          "Heartbeats"
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "name": {
+                    "type": "string",
+                    "description": "Name shown in the dashboard.",
+                    "maxLength": 255
+                  },
+                  "period": {
+                    "type": [
+                      "integer",
+                      "null"
+                    ],
+                    "description": "Seconds between two runs of your job. Default 3600.",
+                    "minimum": 60
+                  },
+                  "grace": {
+                    "type": [
+                      "integer",
+                      "null"
+                    ],
+                    "description": "Seconds to wait after `period` before the heartbeat counts as down. Default 3600.",
+                    "minimum": 60
+                  },
+                  "enabled": {
+                    "type": [
+                      "boolean",
+                      "null"
+                    ],
+                    "description": "Default true."
+                  }
+                },
+                "required": [
+                  "name"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Heartbeat"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error403"
+          },
+          "422": {
+            "$ref": "#/components/responses/Error422"
+          }
+        }
+      }
+    },
+    "/heartbeats/{heartbeatId}": {
+      "get": {
+        "operationId": "heartbeats.show",
+        "description": "Token ability: `read`.\n\nWith the 25 latest log entries in `logs`.",
+        "summary": "Get a heartbeat",
+        "tags": [
+          "Heartbeats"
+        ],
+        "parameters": [
+          {
+            "name": "heartbeatId",
+            "in": "path",
+            "required": true,
+            "description": "Hash ID of the heartbeat.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Heartbeat"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error403"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error404"
+          }
+        }
+      },
+      "patch": {
+        "operationId": "heartbeats.update",
+        "description": "Token ability: `update`.\n\nOnly the fields that are sent change.",
+        "summary": "Update a heartbeat",
+        "tags": [
+          "Heartbeats"
+        ],
+        "parameters": [
+          {
+            "name": "heartbeatId",
+            "in": "path",
+            "required": true,
+            "description": "Hash ID of the heartbeat.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "name": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "description": "Name shown in the dashboard.",
+                    "maxLength": 255
+                  },
+                  "period": {
+                    "type": [
+                      "integer",
+                      "null"
+                    ],
+                    "description": "Seconds between two runs of your job.",
+                    "minimum": 60
+                  },
+                  "grace": {
+                    "type": [
+                      "integer",
+                      "null"
+                    ],
+                    "description": "Seconds to wait after `period` before the heartbeat counts as down.",
+                    "minimum": 60
+                  },
+                  "enabled": {
+                    "type": [
+                      "boolean",
+                      "null"
+                    ]
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Heartbeat"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error403"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error404"
+          },
+          "422": {
+            "$ref": "#/components/responses/ValidationError422"
+          }
+        }
+      },
+      "delete": {
+        "operationId": "heartbeats.destroy",
+        "description": "Token ability: `delete`.",
+        "summary": "Delete a heartbeat",
+        "tags": [
+          "Heartbeats"
+        ],
+        "parameters": [
+          {
+            "name": "heartbeatId",
+            "in": "path",
+            "required": true,
+            "description": "Hash ID of the heartbeat.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error403"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error404"
+          }
+        }
+      }
+    },
+    "/monitors": {
+      "get": {
+        "operationId": "monitors.index",
+        "description": "Token ability: `read`.\n\nNewest first.",
+        "summary": "List monitors",
+        "tags": [
+          "Monitors"
+        ],
+        "parameters": [
+          {
+            "name": "tag",
+            "in": "query",
+            "description": "Only monitors with this tag. Takes precedence over `tags`.",
+            "schema": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          },
+          {
+            "name": "tags[]",
+            "in": "query",
+            "description": "Only monitors that have all of these tags.",
+            "schema": {
+              "type": [
+                "array",
+                "null"
+              ],
+              "items": {
+                "type": "string"
+              }
+            }
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "description": "Cursor of another page, from the `cursor` parameter of `links.next` or `links.prev`.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK. Up to 25 entries per page.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/Monitor"
+                      }
+                    },
+                    "links": {
+                      "$ref": "#/components/schemas/CursorLinks"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/CursorMeta"
+                    }
+                  },
+                  "required": [
+                    "data",
+                    "links",
+                    "meta"
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error403"
+          },
+          "422": {
+            "$ref": "#/components/responses/ValidationError422"
+          }
+        }
+      },
+      "post": {
+        "operationId": "monitors.store",
+        "description": "Token ability: `create`.\n\nAnswers 422 when the monitor limit of the plan is reached. Monitors and heartbeats count together; the limit is in `GET /user/plan-limits`.",
+        "summary": "Create a monitor",
+        "tags": [
+          "Monitors"
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "url": {
+                    "type": "string",
+                    "description": "Must resolve in DNS and must not be one of your monitors already."
+                  },
+                  "type": {
+                    "type": "string",
+                    "description": "The kind of monitor.",
+                    "enum": [
+                      "uptime"
+                    ]
+                  },
+                  "http_verb": {
+                    "type": "string",
+                    "description": "Accepted but not used yet: checks always use `GET`.",
+                    "enum": [
+                      "GET",
+                      "POST",
+                      "PUT",
+                      "DELETE",
+                      "PATCH"
+                    ]
+                  },
+                  "label": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "description": "Name shown in the dashboard."
+                  },
+                  "timeout": {
+                    "type": [
+                      "integer",
+                      "null"
+                    ],
+                    "description": "Accepted but not used yet."
+                  },
+                  "enabled": {
+                    "type": [
+                      "boolean",
+                      "null"
+                    ],
+                    "description": "Accepted but not used yet: a new monitor is always enabled."
+                  },
+                  "interval": {
+                    "type": [
+                      "integer",
+                      "null"
+                    ],
+                    "description": "Accepted but not used yet."
+                  },
+                  "tags": {
+                    "type": [
+                      "array",
+                      "null"
+                    ],
+                    "description": "Tag names.",
+                    "items": {
+                      "type": "string"
+                    }
+                  },
+                  "http_client_headers": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "description": "HTTP headers for the checks, as a JSON object in a string, e.g. `{\"X-Token\":\"value\"}`."
+                  }
+                },
+                "required": [
+                  "url",
+                  "type",
+                  "http_verb"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Monitor"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error403"
+          },
+          "422": {
+            "$ref": "#/components/responses/Error422"
+          }
+        }
+      }
+    },
+    "/monitors/{monitorId}": {
+      "get": {
+        "operationId": "monitors.show",
+        "description": "Token ability: `read`.",
+        "summary": "Get a monitor",
+        "tags": [
+          "Monitors"
+        ],
+        "parameters": [
+          {
+            "name": "monitorId",
+            "in": "path",
+            "required": true,
+            "description": "Hash ID of the monitor.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Monitor"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error403"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error404"
+          }
+        }
+      },
+      "patch": {
+        "operationId": "monitors.update",
+        "description": "Token ability: `update`.\n\nOnly the fields that are sent change. Turning `enabled` off also turns off the certificate check. A new `url` with another domain needs the domain to be verified again.",
+        "summary": "Update a monitor",
+        "tags": [
+          "Monitors"
+        ],
+        "parameters": [
+          {
+            "name": "monitorId",
+            "in": "path",
+            "required": true,
+            "description": "Hash ID of the monitor.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "enabled": {
+                    "type": [
+                      "boolean",
+                      "null"
+                    ],
+                    "description": "Turning it off also turns off the certificate check."
+                  },
+                  "http_verb": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "description": "Accepted but not used yet: checks always use `GET`.",
+                    "enum": [
+                      "GET",
+                      "POST",
+                      "PUT",
+                      "DELETE",
+                      "PATCH",
+                      null
+                    ]
+                  },
+                  "label": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "description": "Name shown in the dashboard."
+                  },
+                  "http_client_headers": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "description": "HTTP headers for the checks, as a JSON object in a string. Empty removes them."
+                  },
+                  "url": {
+                    "type": "string",
+                    "description": "Must resolve in DNS and must not be one of your other monitors."
+                  },
+                  "certificate_health_active": {
+                    "type": [
+                      "boolean",
+                      "null"
+                    ],
+                    "description": "Turns the certificate check on or off."
+                  },
+                  "check_string": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "description": "Text the page must contain. Empty turns the keyword check off."
+                  },
+                  "schema": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "description": "`https` switches the URL to HTTPS and turns the certificate check on, `http` the other way round.",
+                    "enum": [
+                      "http",
+                      "https",
+                      null
+                    ]
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Monitor"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error403"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error404"
+          },
+          "422": {
+            "$ref": "#/components/responses/ValidationError422"
+          }
+        }
+      },
+      "delete": {
+        "operationId": "monitors.destroy",
+        "description": "Token ability: `delete`.\n\nMonitors managed by an integration cannot be deleted (403).",
+        "summary": "Delete a monitor",
+        "tags": [
+          "Monitors"
+        ],
+        "parameters": [
+          {
+            "name": "monitorId",
+            "in": "path",
+            "required": true,
+            "description": "Hash ID of the monitor.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error403"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error404"
+          }
+        }
+      }
+    },
+    "/monitors/{monitorId}/history": {
+      "get": {
+        "operationId": "monitors.history",
+        "description": "Token ability: `read`.\n\nNewest first.",
+        "summary": "List the check history of a monitor",
+        "tags": [
+          "Monitors"
+        ],
+        "parameters": [
+          {
+            "name": "monitorId",
+            "in": "path",
+            "required": true,
+            "description": "Hash ID of the monitor.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "status",
+            "in": "query",
+            "description": "`failed` lists the failed checks, any other value the successful ones.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "description": "Cursor of another page, from the `cursor` parameter of `links.next` or `links.prev`.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK. Up to 50 entries per page.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/CheckResult"
+                      }
+                    },
+                    "links": {
+                      "$ref": "#/components/schemas/CursorLinksWithCursors"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/CursorMetaWithCursors"
+                    }
+                  },
+                  "required": [
+                    "data",
+                    "links",
+                    "meta"
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error403"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error404"
+          },
+          "422": {
+            "$ref": "#/components/responses/ValidationError422"
+          }
+        }
+      }
+    },
+    "/monitors/{monitorId}/certificate": {
+      "get": {
+        "operationId": "monitors.certificate",
+        "description": "Token ability: `read`.",
+        "summary": "Get the certificate of a monitor",
+        "tags": [
+          "Monitors"
+        ],
+        "parameters": [
+          {
+            "name": "monitorId",
+            "in": "path",
+            "required": true,
+            "description": "Hash ID of the monitor.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "data": {
+                          "type": "object",
+                          "properties": {
+                            "enabled": {
+                              "type": "boolean"
+                            },
+                            "current": {
+                              "type": "object",
+                              "properties": {
+                                "valid_from": {
+                                  "anyOf": [
+                                    {
+                                      "$ref": "#/components/schemas/UtcDateTime"
+                                    },
+                                    {
+                                      "type": "null"
+                                    }
+                                  ]
+                                },
+                                "valid_to": {
+                                  "anyOf": [
+                                    {
+                                      "$ref": "#/components/schemas/UtcDateTime"
+                                    },
+                                    {
+                                      "type": "null"
+                                    }
+                                  ]
+                                },
+                                "issuer": {
+                                  "type": [
+                                    "string",
+                                    "null"
+                                  ]
+                                },
+                                "uses_sha1_hash": {
+                                  "type": "boolean"
+                                },
+                                "alt_domains": {
+                                  "type": "array",
+                                  "items": {}
+                                },
+                                "hash": {
+                                  "type": [
+                                    "string",
+                                    "null"
+                                  ]
+                                },
+                                "last_check": {
+                                  "anyOf": [
+                                    {
+                                      "$ref": "#/components/schemas/UtcDateTime"
+                                    },
+                                    {
+                                      "type": "null"
+                                    }
+                                  ]
+                                },
+                                "is_healthy": {
+                                  "type": "boolean"
+                                },
+                                "days_until_expiry": {
+                                  "type": [
+                                    "integer",
+                                    "null"
+                                  ]
+                                }
+                              },
+                              "required": [
+                                "valid_from",
+                                "valid_to",
+                                "issuer",
+                                "uses_sha1_hash",
+                                "alt_domains",
+                                "hash",
+                                "last_check",
+                                "is_healthy",
+                                "days_until_expiry"
+                              ]
+                            },
+                            "previous": {
+                              "type": [
+                                "object",
+                                "null"
+                              ],
+                              "properties": {
+                                "valid_from": {
+                                  "anyOf": [
+                                    {
+                                      "$ref": "#/components/schemas/UtcDateTime"
+                                    },
+                                    {
+                                      "type": "null"
+                                    }
+                                  ]
+                                },
+                                "valid_to": {
+                                  "anyOf": [
+                                    {
+                                      "$ref": "#/components/schemas/UtcDateTime"
+                                    },
+                                    {
+                                      "type": "null"
+                                    }
+                                  ]
+                                },
+                                "issuer": {
+                                  "type": [
+                                    "string",
+                                    "null"
+                                  ]
+                                },
+                                "uses_sha1_hash": {
+                                  "type": "boolean"
+                                },
+                                "alt_domains": {
+                                  "type": "array",
+                                  "items": {}
+                                },
+                                "hash": {
+                                  "type": [
+                                    "string",
+                                    "null"
+                                  ]
+                                },
+                                "last_check": {
+                                  "anyOf": [
+                                    {
+                                      "$ref": "#/components/schemas/UtcDateTime"
+                                    },
+                                    {
+                                      "type": "null"
+                                    }
+                                  ]
+                                }
+                              },
+                              "required": [
+                                "valid_from",
+                                "valid_to",
+                                "issuer",
+                                "uses_sha1_hash",
+                                "alt_domains",
+                                "hash",
+                                "last_check"
+                              ]
+                            }
+                          },
+                          "required": [
+                            "enabled",
+                            "current",
+                            "previous"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "data"
+                      ]
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "data": {
+                          "type": "object",
+                          "properties": {
+                            "enabled": {
+                              "type": "boolean"
+                            },
+                            "current": {
+                              "type": "null"
+                            },
+                            "previous": {
+                              "type": [
+                                "null",
+                                "null"
+                              ]
+                            }
+                          },
+                          "required": [
+                            "enabled",
+                            "current",
+                            "previous"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "data"
+                      ]
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error403"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error404"
+          }
+        }
+      }
+    },
+    "/monitors/{monitorId}/mixed-content": {
+      "get": {
+        "operationId": "monitors.mixed-content",
+        "description": "Token ability: `read`.",
+        "summary": "List the mixed content of a monitor",
+        "tags": [
+          "Monitors"
+        ],
+        "parameters": [
+          {
+            "name": "monitorId",
+            "in": "path",
+            "required": true,
+            "description": "Hash ID of the monitor.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "url": {
+                            "type": "string"
+                          },
+                          "results": {
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "element": {
+                                  "type": [
+                                    "string",
+                                    "null"
+                                  ]
+                                },
+                                "url": {
+                                  "type": [
+                                    "string",
+                                    "null"
+                                  ]
+                                }
+                              },
+                              "required": [
+                                "element",
+                                "url"
+                              ]
+                            }
+                          }
+                        },
+                        "required": [
+                          "url",
+                          "results"
+                        ]
+                      }
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error403"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error404"
+          }
+        }
+      }
+    },
+    "/monitors/{monitorId}/run-now": {
+      "post": {
+        "operationId": "monitors.run-now",
+        "description": "Token ability: `create`.",
+        "summary": "Run the checks of a monitor now",
+        "tags": [
+          "Monitors"
+        ],
+        "parameters": [
+          {
+            "name": "monitorId",
+            "in": "path",
+            "required": true,
+            "description": "Hash ID of the monitor.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error403"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error404"
+          }
+        }
+      }
+    },
+    "/monitors/{monitorId}/notifications": {
+      "get": {
+        "operationId": "monitors.notifications.index",
+        "summary": "List the notification channels",
+        "tags": [
+          "Notification channels"
+        ],
+        "parameters": [
+          {
+            "name": "monitorId",
+            "in": "path",
+            "required": true,
+            "description": "Hash ID of the monitor.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/NotificationChannel"
+                      }
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error404"
+          }
+        }
+      },
+      "post": {
+        "operationId": "monitors.notifications.store",
+        "summary": "Add a notification channel",
+        "tags": [
+          "Notification channels"
+        ],
+        "parameters": [
+          {
+            "name": "monitorId",
+            "in": "path",
+            "required": true,
+            "description": "Hash ID of the monitor.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "type": {
+                    "type": "string",
+                    "enum": [
+                      "mail",
+                      "slack",
+                      "ms_teams",
+                      "webhook",
+                      "sms"
+                    ]
+                  },
+                  "value": {
+                    "description": "Only when `type` is `mail`, `slack` or `ms_teams`. Required then.",
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "format": "email",
+                        "maxLength": 500
+                      },
+                      {
+                        "type": "string",
+                        "format": "uri",
+                        "maxLength": 500
+                      }
+                    ]
+                  },
+                  "url": {
+                    "type": "string",
+                    "format": "uri",
+                    "description": "Only when `type` is `webhook`. Required then.",
+                    "maxLength": 2000
+                  },
+                  "method": {
+                    "type": "string",
+                    "description": "Only when `type` is `webhook`. Required then.",
+                    "enum": [
+                      "GET",
+                      "POST",
+                      "PUT",
+                      "PATCH",
+                      "DELETE"
+                    ]
+                  },
+                  "headers": {
+                    "description": "HTTP headers to send, by name. Only when `type` is `webhook`.",
+                    "type": [
+                      "object",
+                      "null"
+                    ],
+                    "additionalProperties": {
+                      "type": "string"
+                    },
+                    "examples": [
+                      {
+                        "X-Token": "value"
+                      }
+                    ]
+                  },
+                  "body": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "description": "Only when `type` is `webhook`.",
+                    "maxLength": 10000
+                  },
+                  "phone": {
+                    "type": "string",
+                    "description": "Only when `type` is `sms`. Required then.",
+                    "maxLength": 20
+                  },
+                  "api_key": {
+                    "type": "string",
+                    "description": "Only when `type` is `sms`. Required then.",
+                    "maxLength": 255
+                  },
+                  "from": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "description": "Only when `type` is `sms`.",
+                    "maxLength": 16
+                  }
+                },
+                "required": [
+                  "type"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/NotificationChannel"
+                      }
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error404"
+          },
+          "422": {
+            "$ref": "#/components/responses/ValidationError422"
+          }
+        }
+      }
+    },
+    "/monitors/{monitorId}/notifications/{channelId}": {
+      "patch": {
+        "operationId": "monitors.notifications.update",
+        "summary": "Update a notification channel",
+        "tags": [
+          "Notification channels"
+        ],
+        "parameters": [
+          {
+            "name": "monitorId",
+            "in": "path",
+            "required": true,
+            "description": "Hash ID of the monitor.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "channelId",
+            "in": "path",
+            "required": true,
+            "description": "ID of the notification channel, from the list of channels.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "value": {
+                    "description": "Only when the type of the channel is `mail`, `slack` or `ms_teams`. Required then.",
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "format": "email",
+                        "maxLength": 500
+                      },
+                      {
+                        "type": "string",
+                        "format": "uri",
+                        "maxLength": 500
+                      }
+                    ]
+                  },
+                  "url": {
+                    "type": "string",
+                    "format": "uri",
+                    "description": "Only when the type of the channel is `webhook`.",
+                    "maxLength": 2000
+                  },
+                  "method": {
+                    "type": "string",
+                    "description": "Only when the type of the channel is `webhook`.",
+                    "enum": [
+                      "GET",
+                      "POST",
+                      "PUT",
+                      "PATCH",
+                      "DELETE"
+                    ]
+                  },
+                  "headers": {
+                    "description": "HTTP headers to send, by name. Only when the type of the channel is `webhook`.",
+                    "type": [
+                      "object",
+                      "null"
+                    ],
+                    "additionalProperties": {
+                      "type": "string"
+                    },
+                    "examples": [
+                      {
+                        "X-Token": "value"
+                      }
+                    ]
+                  },
+                  "body": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "description": "Only when the type of the channel is `webhook`.",
+                    "maxLength": 10000
+                  },
+                  "phone": {
+                    "type": "string",
+                    "description": "Only when the type of the channel is `sms`.",
+                    "maxLength": 20
+                  },
+                  "api_key": {
+                    "type": "string",
+                    "description": "Only when the type of the channel is `sms`.",
+                    "maxLength": 255
+                  },
+                  "from": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "description": "Only when the type of the channel is `sms`.",
+                    "maxLength": 16
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/NotificationChannel"
+                      }
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error404"
+          },
+          "422": {
+            "$ref": "#/components/responses/Error422"
+          }
+        }
+      },
+      "delete": {
+        "operationId": "monitors.notifications.destroy",
+        "summary": "Remove a notification channel",
+        "tags": [
+          "Notification channels"
+        ],
+        "parameters": [
+          {
+            "name": "monitorId",
+            "in": "path",
+            "required": true,
+            "description": "Hash ID of the monitor.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "channelId",
+            "in": "path",
+            "required": true,
+            "description": "ID of the notification channel, from the list of channels.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error404"
+          }
+        }
+      }
+    },
+    "/monitors/{monitorId}/notifications/{channelId}/test": {
+      "post": {
+        "operationId": "monitors.notifications.test",
+        "description": "One test per channel every 5 minutes. Earlier tries answer 429 with `retry_after`.",
+        "summary": "Send a test notification",
+        "tags": [
+          "Notification channels"
+        ],
+        "parameters": [
+          {
+            "name": "monitorId",
+            "in": "path",
+            "required": true,
+            "description": "Hash ID of the monitor.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "channelId",
+            "in": "path",
+            "required": true,
+            "description": "ID of the notification channel, from the list of channels.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "message": {
+                      "type": "string"
+                    },
+                    "retry_after": {
+                      "type": "integer"
+                    }
+                  },
+                  "required": [
+                    "message",
+                    "retry_after"
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error404"
+          },
+          "422": {
+            "$ref": "#/components/responses/StateError422"
+          },
+          "429": {
+            "$ref": "#/components/responses/Error429"
+          }
+        }
+      }
+    },
+    "/monitors/{monitorId}/sitemap-check": {
+      "get": {
+        "operationId": "monitors.sitemap-check.show",
+        "description": "Token ability: `read`.\n\nA run reads at most 200 URLs of the sitemap.",
+        "summary": "Get the sitemap check",
+        "tags": [
+          "Sitemap check"
+        ],
+        "parameters": [
+          {
+            "name": "monitorId",
+            "in": "path",
+            "required": true,
+            "description": "Hash ID of the monitor.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SitemapCheck"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error403"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error404"
+          }
+        }
+      },
+      "patch": {
+        "operationId": "monitors.sitemap-check.update",
+        "description": "Token ability: `update`.\n\nCreates the sitemap check on first use when `enabled` or `custom_sitemap_url` is sent; it gets the check interval of the plan (`interval_days`). The check only runs when the plan includes sitemap checks, see `feature_enabled`.",
+        "summary": "Update the sitemap check",
+        "tags": [
+          "Sitemap check"
+        ],
+        "parameters": [
+          {
+            "name": "monitorId",
+            "in": "path",
+            "required": true,
+            "description": "Hash ID of the monitor.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "enabled": {
+                    "type": [
+                      "boolean",
+                      "null"
+                    ],
+                    "description": "Turns the sitemap check on or off."
+                  },
+                  "custom_sitemap_url": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "format": "uri",
+                    "description": "Address of the sitemap. Empty uses the default path below the monitor URL.",
+                    "maxLength": 2000
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SitemapCheck"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error403"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error404"
+          },
+          "422": {
+            "$ref": "#/components/responses/ValidationError422"
+          }
+        }
+      }
+    },
+    "/monitors/{monitorId}/sitemap-check/recheck": {
+      "post": {
+        "operationId": "monitors.sitemap-check.recheck",
+        "description": "Token ability: `update`.\n\nQueues a run. Answers 422 when the sitemap check is not enabled.",
+        "summary": "Run the sitemap check now",
+        "tags": [
+          "Sitemap check"
+        ],
+        "parameters": [
+          {
+            "name": "monitorId",
+            "in": "path",
+            "required": true,
+            "description": "Hash ID of the monitor.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error403"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error404"
+          },
+          "422": {
+            "$ref": "#/components/responses/StateError422"
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "securitySchemes": {
+      "bearerAuth": {
+        "type": "http",
+        "description": "API token of a Sitealarm user, created in the dashboard under Settings > API. A token has one or more abilities: `read`, `create`, `update`, `delete`; each operation names the one it needs. Tokens only work for accounts with a confirmed email address.",
+        "scheme": "bearer"
+      }
+    },
+    "schemas": {
+      "ApplicationHealth": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "type": {
+            "type": "string",
+            "const": "application-health"
+          },
+          "links": {
+            "type": "object",
+            "properties": {
+              "self": {
+                "type": "object",
+                "properties": {
+                  "href": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "href"
+                ]
+              }
+            },
+            "required": [
+              "self"
+            ]
+          },
+          "attributes": {
+            "type": "object",
+            "properties": {
+              "monitor_id": {
+                "type": "string"
+              },
+              "monitor_label": {
+                "type": "string"
+              },
+              "monitor_url": {
+                "type": "string"
+              },
+              "uses_https": {
+                "type": "boolean"
+              },
+              "exists": {
+                "type": "boolean"
+              },
+              "endpoint": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "token": {
+                "type": "string"
+              },
+              "status": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "string",
+                    "enum": [
+                      "check"
+                    ]
+                  }
+                ]
+              },
+              "enabled": {
+                "type": "boolean"
+              },
+              "mode": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "string",
+                    "enum": [
+                      "poll"
+                    ]
+                  }
+                ]
+              },
+              "feature_enabled": {
+                "type": "boolean"
+              },
+              "push_feature_enabled": {
+                "type": "boolean"
+              },
+              "push_url": {
+                "type": "string"
+              },
+              "last_push_processed_at": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "notify_repeat_minutes": {
+                "type": "integer"
+              },
+              "last_check": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "items": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    },
+                    "name": {
+                      "type": "string"
+                    },
+                    "label": {
+                      "type": "string"
+                    },
+                    "status": {
+                      "type": "string"
+                    },
+                    "short_summary": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "notification_message": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "failed_times": {
+                      "type": [
+                        "integer",
+                        "null"
+                      ]
+                    },
+                    "snoozed": {
+                      "type": "boolean"
+                    },
+                    "last_check": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "name",
+                    "label",
+                    "status",
+                    "short_summary",
+                    "notification_message",
+                    "failed_times",
+                    "snoozed",
+                    "last_check"
+                  ]
+                }
+              },
+              "items_total": {
+                "type": "integer"
+              },
+              "items_failed": {
+                "type": "integer"
+              },
+              "created_at": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "updated_at": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              }
+            },
+            "required": [
+              "monitor_id",
+              "monitor_label",
+              "monitor_url",
+              "uses_https",
+              "exists",
+              "endpoint",
+              "token",
+              "status",
+              "enabled",
+              "mode",
+              "feature_enabled",
+              "push_feature_enabled",
+              "push_url",
+              "last_push_processed_at",
+              "notify_repeat_minutes",
+              "last_check",
+              "created_at",
+              "updated_at"
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "type",
+          "links",
+          "attributes"
+        ],
+        "title": "ApplicationHealth"
+      },
+      "CheckResult": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "type": {
+            "type": "string",
+            "const": "monitor-stats"
+          },
+          "links": {
+            "type": "object",
+            "properties": {
+              "self": {
+                "type": "object",
+                "properties": {
+                  "href": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "href"
+                ]
+              }
+            },
+            "required": [
+              "self"
+            ]
+          },
+          "attributes": {
+            "type": "object",
+            "properties": {
+              "status": {
+                "type": "string"
+              },
+              "http_code": {
+                "type": [
+                  "integer",
+                  "null"
+                ]
+              },
+              "total_time_ms": {
+                "type": [
+                  "integer",
+                  "null"
+                ]
+              },
+              "header_size": {
+                "type": [
+                  "integer",
+                  "null"
+                ]
+              },
+              "request_size": {
+                "type": [
+                  "integer",
+                  "null"
+                ]
+              },
+              "redirect_count": {
+                "type": [
+                  "integer",
+                  "null"
+                ]
+              },
+              "primary_ip": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "created_at": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "format": "date-time"
+              }
+            },
+            "required": [
+              "status",
+              "http_code",
+              "total_time_ms",
+              "header_size",
+              "request_size",
+              "redirect_count",
+              "primary_ip",
+              "created_at"
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "type",
+          "links",
+          "attributes"
+        ],
+        "title": "CheckResult"
+      },
+      "CursorLinks": {
+        "type": "object",
+        "properties": {
+          "prev": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uri",
+            "description": "URL of the previous page, null on the first page."
+          },
+          "next": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uri",
+            "description": "URL of the next page, null on the last page."
+          }
+        },
+        "required": [
+          "prev",
+          "next"
+        ],
+        "title": "CursorLinks"
+      },
+      "CursorLinksWithCursors": {
+        "type": "object",
+        "properties": {
+          "first": {
+            "type": "null"
+          },
+          "last": {
+            "type": "null"
+          },
+          "prev": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uri",
+            "description": "URL of the previous page, null on the first page."
+          },
+          "next": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uri",
+            "description": "URL of the next page, null on the last page."
+          }
+        },
+        "required": [
+          "first",
+          "last",
+          "prev",
+          "next"
+        ],
+        "title": "CursorLinksWithCursors"
+      },
+      "CursorMeta": {
+        "type": "object",
+        "properties": {
+          "per_page": {
+            "type": "integer"
+          },
+          "path": {
+            "type": "string",
+            "format": "uri"
+          }
+        },
+        "required": [
+          "per_page",
+          "path"
+        ],
+        "title": "CursorMeta"
+      },
+      "CursorMetaWithCursors": {
+        "type": "object",
+        "properties": {
+          "path": {
+            "type": "string",
+            "format": "uri"
+          },
+          "per_page": {
+            "type": "integer"
+          },
+          "next_cursor": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Value for `cursor` to get the next page."
+          },
+          "prev_cursor": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Value for `cursor` to get the previous page."
+          }
+        },
+        "required": [
+          "path",
+          "per_page",
+          "next_cursor",
+          "prev_cursor"
+        ],
+        "title": "CursorMetaWithCursors"
+      },
+      "Domain": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "type": {
+            "type": "string",
+            "const": "domain-verification"
+          },
+          "links": {
+            "type": "object",
+            "properties": {
+              "self": {
+                "type": "object",
+                "properties": {
+                  "href": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "href"
+                ]
+              }
+            },
+            "required": [
+              "self"
+            ]
+          },
+          "attributes": {
+            "type": "object",
+            "properties": {
+              "domain": {
+                "type": "string"
+              },
+              "token": {
+                "type": "string"
+              },
+              "txt_record": {
+                "type": "string"
+              },
+              "verified": {
+                "type": "boolean"
+              },
+              "verified_at": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "last_check": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "created_at": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              }
+            },
+            "required": [
+              "domain",
+              "token",
+              "txt_record",
+              "verified",
+              "verified_at",
+              "last_check",
+              "created_at"
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "type",
+          "links",
+          "attributes"
+        ],
+        "title": "Domain"
+      },
+      "Error": {
+        "type": "object",
+        "properties": {
+          "message": {
+            "type": "string",
+            "description": "What went wrong, for people."
+          },
+          "error": {
+            "type": "boolean",
+            "const": true,
+            "description": "Sent by some endpoints, always true."
+          },
+          "retry_after": {
+            "type": "integer",
+            "description": "Seconds until the action is possible again. Only on test notifications."
+          }
+        },
+        "required": [
+          "message"
+        ],
+        "title": "Error"
+      },
+      "HealthCheckItemHistory": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "type": {
+            "type": "string",
+            "const": "health-check-item-history"
+          },
+          "links": {
+            "type": "object",
+            "properties": {
+              "self": {
+                "type": "object",
+                "properties": {
+                  "href": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "href"
+                ]
+              }
+            },
+            "required": [
+              "self"
+            ]
+          },
+          "attributes": {
+            "type": "object",
+            "properties": {
+              "status": {
+                "type": "string"
+              },
+              "message": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "meta": {
+                "anyOf": [
+                  {
+                    "type": [
+                      "object",
+                      "null"
+                    ],
+                    "additionalProperties": {}
+                  },
+                  {
+                    "type": "array",
+                    "maxItems": 0
+                  }
+                ]
+              },
+              "is_aggregated": {
+                "type": "boolean"
+              },
+              "detected_at": {
+                "type": "string",
+                "format": "date-time"
+              }
+            },
+            "required": [
+              "status",
+              "message",
+              "meta",
+              "is_aggregated",
+              "detected_at"
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "type",
+          "links",
+          "attributes"
+        ],
+        "title": "HealthCheckItemHistory"
+      },
+      "Heartbeat": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "type": {
+            "type": "string",
+            "const": "heartbeats"
+          },
+          "links": {
+            "type": "object",
+            "properties": {
+              "self": {
+                "type": "object",
+                "properties": {
+                  "href": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "href"
+                ]
+              }
+            },
+            "required": [
+              "self"
+            ]
+          },
+          "attributes": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "name": {
+                "type": "string"
+              },
+              "token": {
+                "type": "string"
+              },
+              "period": {
+                "type": "integer"
+              },
+              "grace": {
+                "type": "integer"
+              },
+              "status": {
+                "type": "string"
+              },
+              "enabled": {
+                "type": "boolean"
+              },
+              "last_check": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "format": "date-time"
+              },
+              "last_message": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "paused_at": {
+                "type": "null"
+              },
+              "ping_url": {
+                "type": "string"
+              },
+              "short_ping_url": {
+                "type": "string"
+              },
+              "logs": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    },
+                    "status": {
+                      "type": "string"
+                    },
+                    "message": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "failed_times": {
+                      "type": "integer"
+                    },
+                    "last_check": {
+                      "type": [
+                        "string",
+                        "null"
+                      ],
+                      "format": "date-time"
+                    },
+                    "created_at": {
+                      "type": [
+                        "string",
+                        "null"
+                      ],
+                      "format": "date-time"
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "status",
+                    "message",
+                    "failed_times",
+                    "last_check",
+                    "created_at"
+                  ]
+                }
+              },
+              "created_at": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "format": "date-time"
+              },
+              "updated_at": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "format": "date-time"
+              }
+            },
+            "required": [
+              "id",
+              "name",
+              "token",
+              "period",
+              "grace",
+              "status",
+              "enabled",
+              "last_check",
+              "last_message",
+              "paused_at",
+              "ping_url",
+              "short_ping_url",
+              "created_at",
+              "updated_at"
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "type",
+          "links",
+          "attributes"
+        ],
+        "title": "Heartbeat"
+      },
+      "Monitor": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "type": {
+            "type": "string",
+            "const": "monitors"
+          },
+          "links": {
+            "type": "object",
+            "properties": {
+              "self": {
+                "type": "object",
+                "properties": {
+                  "href": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "href"
+                ]
+              }
+            },
+            "required": [
+              "self"
+            ]
+          },
+          "attributes": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "team_id": {
+                "type": [
+                  "integer",
+                  "null"
+                ]
+              },
+              "type": {
+                "type": "string",
+                "const": "http"
+              },
+              "url": {
+                "type": "string"
+              },
+              "uses_https": {
+                "type": "boolean"
+              },
+              "sort_url": {
+                "type": "string"
+              },
+              "label": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "group_name": {
+                "type": "string",
+                "const": ""
+              },
+              "tags": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "is_external": {
+                "type": "boolean"
+              },
+              "description": {
+                "type": "string",
+                "const": ""
+              },
+              "notes": {
+                "type": "string",
+                "const": ""
+              },
+              "real_ip_address": {
+                "type": "null"
+              },
+              "verified": {
+                "type": "boolean"
+              },
+              "site_verification": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "latest_run_date": {
+                "anyOf": [
+                  {
+                    "$ref": "#/components/schemas/UtcDateTime"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "summarized_check_result": {
+                "type": "string"
+              },
+              "location_status": {
+                "anyOf": [
+                  {
+                    "type": "object",
+                    "additionalProperties": {
+                      "type": "object",
+                      "properties": {
+                        "status": {
+                          "type": "string"
+                        },
+                        "response_time": {
+                          "type": [
+                            "number",
+                            "null"
+                          ]
+                        },
+                        "checked_at": {
+                          "type": "string"
+                        },
+                        "error": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "status",
+                        "response_time",
+                        "checked_at"
+                      ]
+                    }
+                  },
+                  {
+                    "type": "array",
+                    "maxItems": 0
+                  }
+                ]
+              },
+              "checks": {
+                "type": "array",
+                "prefixItems": [
+                  {
+                    "type": "object",
+                    "properties": {
+                      "type": {
+                        "type": "string",
+                        "const": "uptime"
+                      },
+                      "label": {
+                        "type": "string",
+                        "const": "Uptime"
+                      },
+                      "enabled": {
+                        "type": "boolean"
+                      },
+                      "latest_run_result": {
+                        "type": "string"
+                      },
+                      "requires_verification": {
+                        "type": "boolean"
+                      }
+                    },
+                    "required": [
+                      "type",
+                      "label",
+                      "enabled",
+                      "latest_run_result",
+                      "requires_verification"
+                    ]
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "type": {
+                        "type": "string",
+                        "const": "certificate_health"
+                      },
+                      "label": {
+                        "type": "string",
+                        "const": "Certificate Health"
+                      },
+                      "enabled": {
+                        "type": "boolean"
+                      },
+                      "latest_run_result": {
+                        "type": "string"
+                      },
+                      "requires_verification": {
+                        "type": "boolean"
+                      }
+                    },
+                    "required": [
+                      "type",
+                      "label",
+                      "enabled",
+                      "latest_run_result",
+                      "requires_verification"
+                    ]
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "type": {
+                        "type": "string",
+                        "const": "broken_links"
+                      },
+                      "label": {
+                        "type": "string",
+                        "const": "Broken Links"
+                      },
+                      "enabled": {
+                        "type": "boolean"
+                      },
+                      "latest_run_result": {
+                        "type": "string"
+                      },
+                      "requires_verification": {
+                        "type": "boolean"
+                      }
+                    },
+                    "required": [
+                      "type",
+                      "label",
+                      "enabled",
+                      "latest_run_result",
+                      "requires_verification"
+                    ]
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "type": {
+                        "type": "string",
+                        "const": "mixed_content"
+                      },
+                      "label": {
+                        "type": "string",
+                        "const": "Mixed Content"
+                      },
+                      "enabled": {
+                        "type": "boolean"
+                      },
+                      "latest_run_result": {
+                        "type": "string"
+                      },
+                      "requires_verification": {
+                        "type": "boolean"
+                      }
+                    },
+                    "required": [
+                      "type",
+                      "label",
+                      "enabled",
+                      "latest_run_result",
+                      "requires_verification"
+                    ]
+                  }
+                ],
+                "minItems": 4,
+                "maxItems": 4
+              },
+              "http_client_headers": {
+                "anyOf": [
+                  {
+                    "type": "object",
+                    "additionalProperties": {
+                      "type": "string"
+                    }
+                  },
+                  {
+                    "type": "array",
+                    "maxItems": 0
+                  }
+                ]
+              },
+              "enabled": {
+                "type": "boolean"
+              },
+              "http_verb": {
+                "type": "string",
+                "const": "GET"
+              },
+              "check_string": {
+                "type": "string"
+              },
+              "response_time_ms": {
+                "type": "integer"
+              },
+              "history": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/CheckResult"
+                }
+              },
+              "crawler_headers": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "minItems": 0,
+                "maxItems": 0
+              },
+              "send_report_to_emails": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "minItems": 0,
+                "maxItems": 0
+              },
+              "include_check_types_in_report": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "minItems": 0,
+                "maxItems": 0
+              },
+              "badge_id": {
+                "type": "null"
+              },
+              "marked_for_deletion_at": {
+                "type": "null"
+              },
+              "created_at": {
+                "$ref": "#/components/schemas/UtcDateTime"
+              },
+              "updated_at": {
+                "$ref": "#/components/schemas/UtcDateTime"
+              }
+            },
+            "required": [
+              "id",
+              "team_id",
+              "type",
+              "url",
+              "uses_https",
+              "sort_url",
+              "label",
+              "group_name",
+              "tags",
+              "is_external",
+              "description",
+              "notes",
+              "real_ip_address",
+              "verified",
+              "site_verification",
+              "latest_run_date",
+              "summarized_check_result",
+              "location_status",
+              "checks",
+              "crawler_headers",
+              "send_report_to_emails",
+              "include_check_types_in_report",
+              "badge_id",
+              "marked_for_deletion_at",
+              "created_at",
+              "updated_at"
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "type",
+          "links",
+          "attributes"
+        ],
+        "title": "Monitor"
+      },
+      "NotificationChannel": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "mail",
+              "slack",
+              "ms_teams",
+              "webhook",
+              "sms"
+            ]
+          },
+          "value": {
+            "type": "string",
+            "description": "Email address, webhook URL or phone number, by type."
+          },
+          "method": {
+            "type": "string",
+            "description": "Only for `webhook`."
+          },
+          "has_headers": {
+            "type": "boolean",
+            "description": "Only for `webhook`. The headers themselves are not shown."
+          },
+          "has_body": {
+            "type": "boolean",
+            "description": "Only for `webhook`. The body itself is not shown."
+          },
+          "from": {
+            "type": "string",
+            "description": "Only for `sms`: sender name."
+          }
+        },
+        "required": [
+          "id",
+          "type",
+          "value"
+        ],
+        "title": "NotificationChannel"
+      },
+      "RateLimitError": {
+        "type": "object",
+        "properties": {
+          "message": {
+            "type": "string"
+          },
+          "error": {
+            "type": "boolean",
+            "const": true,
+            "description": "Sent by some endpoints, always true."
+          },
+          "retry_after": {
+            "type": "integer",
+            "description": "Seconds until the next try."
+          }
+        },
+        "required": [
+          "message",
+          "retry_after"
+        ],
+        "title": "RateLimitError"
+      },
+      "SitemapCheck": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "type": {
+            "type": "string",
+            "const": "sitemap-check"
+          },
+          "links": {
+            "type": "object",
+            "properties": {
+              "self": {
+                "type": "object",
+                "properties": {
+                  "href": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "href"
+                ]
+              }
+            },
+            "required": [
+              "self"
+            ]
+          },
+          "attributes": {
+            "type": "object",
+            "properties": {
+              "monitor_id": {
+                "type": "string"
+              },
+              "monitor_label": {
+                "type": "string"
+              },
+              "monitor_url": {
+                "type": "string"
+              },
+              "feature_enabled": {
+                "type": "boolean"
+              },
+              "exists": {
+                "type": "boolean"
+              },
+              "enabled": {
+                "type": "boolean"
+              },
+              "custom_sitemap_url": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "effective_sitemap_url": {
+                "type": "string"
+              },
+              "interval_days": {
+                "type": [
+                  "integer",
+                  "null"
+                ]
+              },
+              "last_run_at": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "last_run_result": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "latest_run": {
+                "type": [
+                  "object",
+                  "null"
+                ],
+                "properties": {
+                  "started_at": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "ended_at": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "result": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "sitemap_valid": {
+                    "type": "boolean"
+                  },
+                  "total_urls_found": {
+                    "type": "integer"
+                  },
+                  "total_urls_checked": {
+                    "type": "integer"
+                  },
+                  "skipped_robots_count": {
+                    "type": "integer"
+                  },
+                  "fetched_sitemaps": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  },
+                  "url_results": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "url": {
+                          "type": "string"
+                        },
+                        "status_code": {
+                          "type": [
+                            "integer",
+                            "null"
+                          ]
+                        },
+                        "is_ok": {
+                          "type": "boolean"
+                        },
+                        "is_skipped": {
+                          "type": "boolean"
+                        },
+                        "error_message": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "url",
+                        "status_code",
+                        "is_ok",
+                        "is_skipped",
+                        "error_message"
+                      ]
+                    }
+                  }
+                },
+                "required": [
+                  "started_at",
+                  "ended_at",
+                  "result",
+                  "sitemap_valid",
+                  "total_urls_found",
+                  "total_urls_checked",
+                  "skipped_robots_count",
+                  "fetched_sitemaps"
+                ]
+              },
+              "created_at": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "updated_at": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              }
+            },
+            "required": [
+              "monitor_id",
+              "monitor_label",
+              "monitor_url",
+              "feature_enabled",
+              "exists",
+              "enabled",
+              "custom_sitemap_url",
+              "effective_sitemap_url",
+              "interval_days",
+              "last_run_at",
+              "last_run_result",
+              "latest_run",
+              "created_at",
+              "updated_at"
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "type",
+          "links",
+          "attributes"
+        ],
+        "title": "SitemapCheck"
+      },
+      "User": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "type": {
+            "type": "string",
+            "const": "users"
+          },
+          "links": {
+            "type": "object",
+            "properties": {
+              "self": {
+                "type": "object",
+                "properties": {
+                  "href": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "href"
+                ]
+              }
+            },
+            "required": [
+              "self"
+            ]
+          },
+          "attributes": {
+            "type": "object",
+            "properties": {
+              "name": {
+                "type": "string"
+              },
+              "email": {
+                "type": "string"
+              },
+              "created_at": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "format": "date-time"
+              },
+              "updated_at": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "format": "date-time"
+              }
+            },
+            "required": [
+              "name",
+              "email",
+              "created_at",
+              "updated_at"
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "type",
+          "links",
+          "attributes"
+        ],
+        "title": "User"
+      },
+      "UtcDateTime": {
+        "type": "string",
+        "pattern": "^\\d{4}-\\d{2}-\\d{2} \\d{2}:\\d{2}:\\d{2}$",
+        "description": "Date and time in UTC, `YYYY-MM-DD HH:MM:SS`.",
+        "examples": [
+          "2026-01-31 14:05:00"
+        ],
+        "title": "UtcDateTime"
+      },
+      "ValidationError": {
+        "type": "object",
+        "properties": {
+          "message": {
+            "type": "string",
+            "description": "The first error, and how many more there are."
+          },
+          "errors": {
+            "type": "object",
+            "description": "The messages of every field that failed, by field name.",
+            "additionalProperties": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "examples": [
+              {
+                "url": [
+                  "The url field is required."
+                ]
+              }
+            ]
+          }
+        },
+        "required": [
+          "message",
+          "errors"
+        ],
+        "title": "ValidationError"
+      }
+    },
+    "responses": {
+      "Error403": {
+        "description": "Forbidden",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            }
+          }
+        }
+      },
+      "Error404": {
+        "description": "Not Found",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            }
+          }
+        }
+      },
+      "ValidationError422": {
+        "description": "A field is invalid.",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/ValidationError"
+            }
+          }
+        }
+      },
+      "ThrottleError429": {
+        "description": "Too many requests. The `Retry-After` header says when to try again.",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            }
+          }
+        }
+      },
+      "Error401": {
+        "description": "Unauthorized",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            }
+          }
+        }
+      },
+      "Error422": {
+        "description": "A field is invalid, or the action is not possible in the current state.",
+        "content": {
+          "application/json": {
+            "schema": {
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/ValidationError"
+                },
+                {
+                  "$ref": "#/components/schemas/Error"
+                }
+              ]
+            }
+          }
+        }
+      },
+      "StateError422": {
+        "description": "The action is not possible in the current state.",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            }
+          }
+        }
+      },
+      "Error429": {
+        "description": "Too Many Requests",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/RateLimitError"
+            }
+          }
+        }
+      }
+    }
+  }
+}
