@@ -1,98 +1,65 @@
 # Zhylon API References
 
-Static site with the API references of all Zhylon products, rendered with
-[Scalar](https://github.com/scalar/scalar). There is no build step: the repository itself is the finished site.
+The source of the API reference site for Zhylon products. It is a plain static site: each product has an
+OpenAPI document, and [Scalar](https://github.com/scalar/scalar) renders it in the browser.
 
-The `openapi.json` files are created in the products and, for now, copied here by hand.
+The reference for Zhylon Cloud currently shows sample data.
 
-> `cloud/v2/openapi.json` is still an **example file**, not the real Zhylon Cloud API.
+## Running it locally
 
-## Run locally
-
-Requires Node.js 22 or newer.
+You need Node.js 22 or newer.
 
 ```bash
 npm install
-npm run dev      # http://localhost:8080
-npm run check    # checks products.json and every openapi.json
+npm run dev
 ```
 
-Use another port: `PORT=3000 npm run dev`. Open it from a phone on the same network: `HOST=0.0.0.0 npm run dev`.
+The site is then available at http://localhost:8080.
 
-## Structure
+## How it is organized
 
-| File                                | Purpose                                                                                |
-|-------------------------------------|----------------------------------------------------------------------------------------|
-| `products.json`                     | List of all products, used to build the overview and the product switch                |
-| `index.html`                        | Product overview                                                                       |
-| `<product>/<version>/index.html`    | Product page, identical in every folder                                                |
-| `<product>/<version>/openapi.json`  | API description from the product                                                       |
-| `assets/app.js`                     | Header, theme and the only Scalar configuration                                        |
-| `assets/app.css`                    | Design tokens from the Zhylon design system (DESIGN.md, DECISION-013)                  |
-| `assets/scalar.js`, `assets/fonts/` | Copies from npm packages, do not edit by hand                                          |
-| `scripts/`                          | Local server, checks and the asset update                                              |
+Each product version has its own folder, such as `cloud/v2`, with an `index.html` and an `openapi.json`.
+The overview page and the product menu are built from `products.json`.
 
-DESIGN.md is not part of this repository.
+Everything shared lives in `assets`: `app.js` contains the header, the theme switch and the Scalar
+configuration, `app.css` the styling. Scalar and the fonts are served from there too, so the pages don't load
+anything from a CDN.
 
-## Replace an openapi.json
+## Contributing
 
-1. Copy the file from the product over the existing one, e.g. to `cloud/v2/openapi.json`.
-2. Run `npm run check`.
+Found a mistake or have an idea? Open an issue or a pull request.
 
-The check prints a warning as long as a file is marked as an example (`info.x-zhylon-example`).
+The `openapi.json` files come from the products themselves, so changes made here would be overwritten. If an
+endpoint is described incorrectly, please open an issue instead.
 
-## Add a product or version
+Run `npm run check` before you submit a pull request. It validates `products.json` and all OpenAPI documents.
 
-1. Create the folder and copy the product page unchanged:
-   ```bash
-   mkdir -p captcha/v3
-   cp cloud/v2/index.html captcha/v3/
-   ```
-2. Put the `openapi.json` into the folder.
-3. Add an entry to `products.json`. Every version is a separate entry:
-   ```json
-   {
-     "name": "Zhylon Captcha",
-     "path": "captcha/v3",
-     "version": "v3",
-     "accent": "captcha",
-     "guides": "https://example.com/guides"
-   }
-   ```
-4. Run `npm run check`.
+### Adding a product
 
-`guides` is optional and must be an `https://` URL. `accent` is the name of an accent color from
-`assets/app.css`: `umbrella` (main brand, also used for Cloud), `sitealarm`, `captcha` or `realtime`. Add a new
-color to DESIGN.md first, then to `assets/app.css` as `[data-product="…"]`.
+Copy `cloud/v2/index.html` into a new `product/version` folder, add the `openapi.json` next to it and list the
+product in `products.json`:
 
-The path must have exactly two levels (`product/version`), because the product pages load `../../assets/`.
-
-## Update Scalar
-
-```bash
-npm install --save-dev --save-exact @scalar/api-reference@<version>
-npm run assets   # copies bundle, fonts and licenses to assets/, generates THIRD-PARTY-LICENSES.md
+```json
+{
+  "name": "Zhylon Captcha",
+  "path": "captcha/v3",
+  "version": "v3",
+  "accent": "captcha",
+  "guides": "https://example.com/guides"
+}
 ```
 
-Then check in the browser:
+`accent` selects one of the product colors defined in `app.css`. `guides` is an optional link to further
+documentation.
 
-- Overview, product switch, search and a direct link to an endpoint
-- Light and dark theme, including switching on a product page, and the mobile view
-- Network tab: no requests to third-party servers while the page loads
-- Ask AI, MCP and the developer toolbar are still turned off
+### Updating Scalar or the fonts
 
-If something fails, first compare `SCALAR_CONFIG` in `assets/app.js` with the Scalar changelog.
-
-## Good to know
-
-- "Test Request" sends requests directly from the browser to the API, without Scalar's proxy.
-  The API must therefore allow this site via CORS.
-- In the search, Enter only selects a result after pressing the down arrow key. This is Scalar's own behavior.
+Scalar and the fonts are copied from npm packages into `assets`. After updating a package, run `npm run assets` to copy the
+new files and regenerate `THIRD-PARTY-LICENSES.md`.
 
 ## License
 
-The code is licensed under the [MIT license](LICENSE.md). The included third-party files (Scalar, fonts, icons)
-have their own licenses, see [THIRD-PARTY-LICENSES.md](THIRD-PARTY-LICENSES.md). That file is generated by
-`npm run assets`, do not edit it by hand.
+The code is available under the [MIT license](LICENSE.md). Scalar, the fonts and the icons have their own
+licenses, which are listed in [THIRD-PARTY-LICENSES.md](THIRD-PARTY-LICENSES.md).
 
 The Zhylon name, product names and logos are not covered by the MIT license.
